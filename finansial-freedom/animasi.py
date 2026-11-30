@@ -23,15 +23,15 @@ RED = (255, 150, 120)
 def rnd(k): return (math.sin(k * 12.9898) * 43758.5453) % 1
 
 # ------------------------------------------------------------------ data
-def load_items():
+def load_items(suffix=""):
     cat, items = None, []
-    for l in open(os.path.join(HERE, "konten.txt"), encoding="utf8"):
+    for l in open(os.path.join(HERE, f"konten{suffix}.txt"), encoding="utf8"):
         l = l.rstrip("\n")
         if not l.strip(): continue
         if l.startswith("## "): cat = l[3:]; continue
         hook, isi, key = l.split("|"); items.append(dict(kategori=cat, hook=hook, isi=isi, kunci=key))
-    scenes = [l.strip() for l in open(os.path.join(HERE, "adegan.txt"), encoding="utf8") if l.strip()]
-    assert len(items) == len(scenes) == 100, (len(items), len(scenes))
+    scenes = [l.strip() for l in open(os.path.join(HERE, f"adegan{suffix}.txt"), encoding="utf8") if l.strip()]
+    assert len(items) == len(scenes), (len(items), len(scenes))
     for it, sc in zip(items, scenes):
         typ, rest = sc.split(":", 1)
         it["tipe"] = typ.rstrip("+"); it["positif"] = typ.endswith("+") or typ == "glow"; it["spec"] = rest
@@ -365,9 +365,11 @@ def render(n, items, outdir):
 def it_title(it): return it["hook"][:50]
 
 def main():
-    items = load_items(); outdir = os.path.join(HERE, "video"); os.makedirs(outdir, exist_ok=True)
-    a = sys.argv[1:] or ["all"]
-    nums = range(1, 101) if a[0] == "all" else (range(int(a[0]), int(a[-1]) + 1) if len(a) > 1 else [int(a[0])])
+    a = sys.argv[1:]; suffix = ""
+    if a and a[0] == "--set": suffix = "_" + a[1]; a = a[2:]
+    items = load_items(suffix); outdir = os.path.join(HERE, "video" + suffix); os.makedirs(outdir, exist_ok=True)
+    a = a or ["all"]; total = len(items)
+    nums = range(1, total + 1) if a[0] == "all" else (range(int(a[0]), int(a[-1]) + 1) if len(a) > 1 else [int(a[0])])
     for n in nums:
         if os.path.exists(os.path.join(outdir, f"{n:03d}.mp4")) and a[0] == "all": continue
         render(n, items, outdir)

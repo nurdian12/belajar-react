@@ -55,9 +55,13 @@ def slot_times(n, start):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--go', action='store_true'); ap.add_argument('--limit', type=int, default=0)
-    ap.add_argument('--start', default='')  # ISO WIB, bawaan: 30 menit dari sekarang
+    ap.add_argument('--start', default=''); ap.add_argument('--set', default=''); ap.add_argument('--slots', default='')  # ISO WIB, bawaan: 30 menit dari sekarang
     a = ap.parse_args()
-    manifest = json.load(open(os.path.join(HERE, 'manifest.json'), encoding='utf8'))
+    global STATE, SLOTS_WIB
+    sfx = '_' + a.set if a.set else ''
+    STATE = os.path.join(HERE, f'schedule_state{sfx}.json')
+    if a.slots: SLOTS_WIB = a.slots.split(',')
+    manifest = json.load(open(os.path.join(HERE, f'manifest{sfx}.json'), encoding='utf8'))
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
     code, info = call('GET', '/public/account/' + ACCOUNT)
     if code != 200 or not info.get('isConnected'): print('Akun Facebook tidak terhubung:', code, info); sys.exit(1)
@@ -71,7 +75,7 @@ def main():
         if key in state: print('LEWATI (sudah terjadwal):', tag, state[key]['id']); continue
         if a.limit and done >= a.limit: break
         if not a.go: print('SIMULASI:', tag); continue
-        vp = os.path.join(HERE, 'video', f"{m['n']:03d}.mp4")
+        vp = os.path.join(HERE, f'video{sfx}', f"{m['n']:03d}.mp4")
         if not os.path.exists(vp): print('VIDEO BELUM ADA, berhenti di', tag); break
         thumb = f"/tmp/ff-thumb-{m['n']:03d}.jpg"
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', '1.6', '-i', vp, '-frames:v', '1', '-q:v', '3', thumb], check=True)
