@@ -53,6 +53,10 @@ class Video:
         if self.typ == "scale":
             l, r = spec.split("|"); self.left, self.right = l.split(","), r.split(",")
             self.labels = self.left + self.right
+        elif self.typ == "stack":
+            cols, jar = spec.split("|"); self.cols = []
+            for x in cols.split(","): a, b = x.rsplit("=", 1); self.cols.append((a, float(b)))
+            ja, jb = jar.rsplit("=", 1); self.jar = (ja, jb); self.labels = [c[0] for c in self.cols]
         elif self.typ == "lines":
             self.labels = spec.split("|")
         elif self.typ == "bars":
@@ -61,7 +65,11 @@ class Video:
         else:
             self.labels = spec.split(",")
         # hook
-        hw = it["hook"].split(" "); gap = min(.26, 2.2 / len(hw)); s = it["hook"].find(it["kunci"]); e = s + len(it["kunci"]); pos = 0; hook = []
+        hook_text = it["hook"]; punch_text = ""
+        if self.typ == "stack":
+            sents = re.split(r"(?<=[.!?])\s+", hook_text)
+            if len(sents) > 1: hook_text, punch_text = sents[0], " ".join(sents[1:])
+        hw = hook_text.split(" "); gap = min(.26, 2.2 / len(hw)); s = hook_text.find(it["kunci"]); e = s + len(it["kunci"]); pos = 0; hook = []
         for i, w in enumerate(hw):
             a = pos; b = pos + len(w); pos = b + 1
             hook.append((w, .4 + i * gap, AMBER if (a < e and b > s) else WHITE))
@@ -73,6 +81,18 @@ class Video:
         if self.typ == "lines": self.E = [self.E0, self.E0 + .6]; self.tr = self.E0 + 6.4
         else: self.tr = self.E[-1] + .9
         self.tc = self.tr + .9
+        self.punch_lines = None
+        if self.typ == "stack":
+            t = self.E0; self.E = []
+            for lab, val in self.cols:
+                self.E.append(t); t += .13 * max(int(val / 100 * 6) + 1, 1) + 1.5
+            self.tr = t - .1; self.tc = self.tr + 2.8
+            if punch_text:
+                ps = punch_text.find(it["kunci"]); pe = ps + len(it["kunci"]); pos = 0; pw = []
+                for i, w in enumerate(punch_text.split(" ")):
+                    a = pos; b = pos + len(w); pos = b + 1
+                    pw.append((w, self.tr + .15 + i * .2, AMBER if (a < pe and b > ps) else WHITE))
+                self.punch_lines = wrap_words(pw, 46, 600)
         # penutup (isi)
         sents = re.split(r"(?<=[.!?])\s+", it["isi"].strip()); words = []; t = self.tc
         for si, sent in enumerate(sents):
@@ -245,7 +265,51 @@ def t_bars(img, d, t, V):
         w = max(10, wmax * v / 100 * k)
         rrect(d, (x0, y + 14, x0 + w, y + 42), 9, AMBER if last else SLATE)
 
-TIPE = dict(leak=t_leak, burden=t_burden, scale=t_scale, lines=t_lines, glow=t_glow, bars=t_bars)
+
+def fmt(x): return re.sub(r"(\d)\.(\d)", r"\1,\2", x)
+
+def t_stack(img, d, t, V):
+    n = len(V.cols); xs = [250, 390] if n == 2 else [215, 340, 465]; jx = 545 if n == 2 else 610
+    base = V.cols[0][1] / 100 * 6; bgc = (16, 21, 33)
+    for k, (lab, val) in enumerate(V.cols):
+        cx = xs[k]; s0 = V.E[k]; nb = val / 100 * 6; m = int(nb); frac = nb - m
+        total = m + (1 if frac > .05 else 0)
+        for i in range(total):
+            f = fall(t, s0 + i * .13, .32, 230)
+            if f is None: continue
+            dy, sq = f; full = i < m
+            bottom = GROUND - 3 - i * 68 + dy; h = 64 * (1 if full else frac) * sq
+            extra = k > 0 and (i + 1) > base + .01
+            rrect(d, (cx - 50, bottom - h, cx + 50, bottom), 12, AMBER if extra else (238, 226, 196), (120, 70, 10) if extra else (40, 36, 30), 3)
+            if full and sq > .97: d.text((P(cx), P(bottom - 32)), "Rp", font=font(FONT_BLACK, 24), fill=(72, 58, 30), anchor="mm")
+        if k > 0 and nb < base - .05:
+            tg = s0 + total * .13 + .45
+            if t >= tg:
+                a = ease_out((t - tg) / .5)
+                mix = lambda c: tuple(int(lerp(bgc[j], c[j], a)) for j in range(3))
+                for i in range(total, math.ceil(base - .001)):
+                    bottom = GROUND - 3 - i * 68
+                    rrect(d, (cx - 50, bottom - 64, cx + 50, bottom), 12, mix((46, 34, 40)), mix((170, 80, 70)), 3)
+        fade = clamp((t - s0) / .4)
+        if fade > 0:
+            c = tuple(int(lerp(bgc[j], (150, 156, 172)[j], fade)) for j in range(3)); txt = fmt(lab)
+            d.text((P(cx), P(GROUND + 22)), " ".join(txt) if len(txt) <= 6 else txt, font=font(FONT, 13), fill=c, anchor="mm")
+    top, bot = GROUND - 180, GROUND - 3
+    done = t >= V.tr; pulse = .55 + .25 * math.sin(t * 3.2); a = .45 if not done else clamp(.65 + .35 * pulse)
+    glow = bv.GLOW.copy(); glow.putalpha(glow.getchannel("A").point(lambda v: int(v * a)))
+    img.alpha_composite(glow, (P(jx - 130), P(top - 110)))
+    rrect(d, (jx - 50, top, jx + 50, bot), 18, (58, 46, 30), (240, 170, 40), 4)
+    rrect(d, (jx - 28, top - 12, jx + 28, top + 2), 5, (186, 138, 62), (90, 66, 30), 2)
+    jt = fmt(V.jar[1]); size = clamp(96 / (len(jt) * .62), 24, 40)
+    if done:
+        s = back((t - V.tr) / .35)
+        d.text((P(jx), P((top + bot) / 2 + 6)), jt, font=font(FONT_BLACK, size * max(s, .01)), fill=AMBER, anchor="mm")
+    jl = V.jar[0]; ja = clamp((t - V.E[0]) / .4)
+    if ja > 0:
+        c = tuple(int(lerp(bgc[j], (150, 156, 172)[j], ja)) for j in range(3))
+        d.text((P(jx), P(GROUND + 22)), " ".join(jl) if len(jl) <= 6 else jl, font=font(FONT, 13), fill=c, anchor="mm")
+
+TIPE = dict(stack=t_stack, leak=t_leak, burden=t_burden, scale=t_scale, lines=t_lines, glow=t_glow, bars=t_bars)
 
 # ------------------------------------------------------------------ stickman
 def bump(t, t0):
@@ -305,6 +369,7 @@ def frame(i):
     a = int(255 * clamp(t / .6) * .45)
     od.text((P(360), P(GROUND + 52)), "F I N A N S I A L   F R E E D O M", font=font(FONT, 12), fill=(110, 116, 132, a), anchor="mm")
     draw_cap(over, V.hook_lines, t, 215, 46, 62, V.hook_out)
+    if V.punch_lines: draw_cap(over, V.punch_lines, t, 215, 46, 62, V.tc)
     draw_cap(over, V.isi_lines, t, 240, 38, 54)
     img.alpha_composite(over)
     out = img.convert("RGB")
@@ -331,6 +396,12 @@ def cues(V):
         k = E[0]
         while k < E[0] + 6: c.append((k, "coin", .22)); k += .4
         c += [(E[0], "whoosh", .5), (E[1], "whoosh", .4)]
+    elif V.typ == "stack":
+        for k, (lab, val) in enumerate(V.cols):
+            m = int(val / 100 * 6) + (1 if val / 100 * 6 - int(val / 100 * 6) > .05 else 0)
+            for i in range(m): c.append((E[k] + i * .13 + .32, "coin", .3))
+            c.append((E[k] + m * .13 + .45, "whoosh", .35))
+        c.append((E[0] - .1, "whoosh", .4))
     elif V.typ == "glow":
         for i, e in enumerate(E): c += [(e, "whoosh", .4), (e + .12, "coin" if i % 2 else "chime", .5)]
     if V.pos: c += [(V.tr, "chime", .7)]
