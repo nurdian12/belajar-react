@@ -16,6 +16,9 @@ import buat_video as bv
 from buat_video import (W, H, FPS, S, P, GROUND, INK, CREAM, AMBER, WHITE, GRAY, FONT, FONT_BLACK, SR, SFX,
                         clamp, lerp, ease_out, ease_in, back, rrect, line, limb, font, put, rng)
 
+_font0 = font
+def font(path, px): return _font0(path, max(px, .6))
+
 BG_RGBA = bv.BG.convert("RGBA")
 SLATE, SLATE_D = (106, 120, 148), (30, 36, 52)
 RED = (255, 150, 120)
