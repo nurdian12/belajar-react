@@ -1,0 +1,20 @@
+bars:Rp1jt hari ini=100,10 tahun lagi=74,20 tahun lagi=55
+bars:Tahun 1=100,Tahun 5=86,Tahun 10=74
+bars:Sekarang Rp5jt=55,10 tahun lagi Rp6.7jt=74,20 tahun lagi Rp9jt=100
+bars:Sekarang Rp20rb=55,10 tahun lagi Rp27rb=74,20 tahun lagi Rp36rb=100
+bars:Bunga tabungan 0.5%=17,Inflasi 3%=100
+bars:Gaji naik 7%=70,Harga naik 5%=50,Gaya hidup naik 10%=100
+bars:Gaji naik Rp500rb=83,Gaya hidup naik Rp600rb=100,Tabungan naik=0
+bars:Harga normal=100,Harga diskon 50%=50,Barang tak dibutuhkan=50
+bars:Per bulan Rp500rb=4,12 bulan Rp6jt=50,24 bulan Rp12jt=100
+bars:Sehari Rp15rb=3,Sebulan Rp450rb=25,Setahun Rp5.4jt=100
+bars:Satu langganan Rp50rb=10,Lima langganan Rp250rb=35,Setahun Rp3jt=100
+bars:Per bulan 2%=8,6 bulan 12%=50,12 bulan 24%=100
+bars:Satu transaksi Rp2.500=3,Sebulan Rp75rb=10,Setahun Rp900rb=100
+bars:Dana darurat Rp3jt=12,Target 6 bulan Rp24jt=100
+bars+:Sebulan Rp100rb=2,Setahun Rp1.2jt=10,10 tahun Rp12jt=100
+bars+:Seminggu Rp100rb=2,Sebulan Rp400rb=8,Setahun Rp5.2jt=100
+bars:Gaji Rp5jt=100,Tagihan wajib=60,Cicilan=25,Sisa=15
+bars:THR Rp3jt=100,Hari ke-1=60,Hari ke-3=0
+bars:Sekali Rp50rb=5,Sepuluh kali Rp500rb=50,Setahun Rp6jt=100
+bars+:Gaji naik=30,Tabungan naik=30,Gaya hidup naik=40
